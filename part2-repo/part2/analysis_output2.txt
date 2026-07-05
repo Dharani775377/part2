@@ -1,0 +1,151 @@
+
+==============================================================================
+1. Load data and define labels
+==============================================================================
+Loaded cleaned_data.csv -> shape (2000, 13)
+Revenue 75th percentile threshold: 523.61
+y_clf class balance (full data):
+revenue
+0    1500
+1     500
+Name: count, dtype: int64
+y_clf class balance (%):
+revenue
+0    75.0
+1    25.0
+Name: proportion, dtype: float64
+
+==============================================================================
+2. Feature matrix construction and encoding
+==============================================================================
+Feature matrix shape: (2000, 19)
+Features: ['customer_age', 'quantity', 'unit_price', 'discount_pct', 'rating', 'delivery_days', 'shipping_cost', 'order_month', 'order_dow', 'customer_segment_Corporate', 'customer_segment_Home Office', 'region_East', 'region_North', 'region_South', 'region_West', 'product_category_Electronics', 'product_category_Furniture', 'product_category_Office Supplies', 'shipping_cost_missing']
+
+==============================================================================
+3. Train/test split, imputation, and scaling (leak-free)
+==============================================================================
+Train shape: (1600, 19), Test shape: (400, 19)
+shipping_cost median learned from TRAIN only: 9.23
+
+==============================================================================
+4. Linear Regression (predicting revenue)
+==============================================================================
+Linear Regression -> MSE: 888852.9784   R2: 0.2570
+
+Coefficients (sorted by |value|):
+                         feature  coefficient
+                      unit_price   478.607005
+                        quantity    87.957429
+                    discount_pct   -77.540036
+                       order_dow   -14.622099
+    product_category_Electronics   -13.961419
+                   delivery_days   -13.051353
+                    region_North   -11.979813
+                     order_month    11.715353
+                   shipping_cost   -10.616922
+                    customer_age    -9.995801
+                    region_South    -9.671755
+    customer_segment_Home Office     8.987929
+      product_category_Furniture    -4.452096
+                     region_West     4.215745
+           shipping_cost_missing     3.292061
+product_category_Office Supplies     3.240632
+                     region_East    -3.148803
+      customer_segment_Corporate    -0.891326
+                          rating    -0.040602
+
+Top 3 features by |coefficient|:
+     feature  coefficient
+  unit_price   478.607005
+    quantity    87.957429
+discount_pct   -77.540036
+
+==============================================================================
+5. Ridge Regression (alpha=1.0)
+==============================================================================
+Ridge Regression   -> MSE: 888792.5457   R2: 0.2571
+
+Linear vs Ridge comparison:
+            Model           MSE       R2
+Linear Regression 888852.978405 0.257015
+Ridge (alpha=1.0) 888792.545652 0.257066
+
+==============================================================================
+6. Logistic Regression classification (premium order flag)
+==============================================================================
+y_clf_train class counts:
+revenue
+0    1209
+1     391
+Name: count, dtype: int64
+y_clf_train class % :
+revenue
+0    75.56
+1    24.44
+Name: proportion, dtype: float64
+
+Minority class share: 24.44%
+Minority class < 35% -> imbalance correction applied: class_weight='balanced'
+(SMOTE would be an equally valid choice; class_weight='balanced' is used here
+ because it requires no extra oversampling library and reweights the existing
+ training rows internally rather than duplicating/synthesizing new ones.)
+
+Before/after imbalance handling:
+ class  train_count (before)  sample_weight (after, class_weight='balanced')
+     0                  1209                                        0.661704
+     1                   391                                        2.046036
+
+Confusion matrix (rows=actual, cols=predicted):
+[[254  37]
+ [  6 103]]
+
+Classification report:
+              precision    recall  f1-score   support
+
+           0     0.9769    0.8729    0.9220       291
+           1     0.7357    0.9450    0.8273       109
+
+    accuracy                         0.8925       400
+   macro avg     0.8563    0.9089    0.8746       400
+weighted avg     0.9112    0.8925    0.8962       400
+
+AUC (C=1.0, class_weight='balanced'): 0.9683
+Saved plots/07_roc_curve.png
+
+==============================================================================
+6b. Decision-threshold sensitivity (0.30 -> 0.70)
+==============================================================================
+ Threshold  Precision   Recall       F1
+       0.3   0.596685 0.990826 0.744828
+       0.4   0.639053 0.990826 0.776978
+       0.5   0.735714 0.944954 0.827309
+       0.6   0.822581 0.935780 0.875536
+       0.7   0.888889 0.807339 0.846154
+
+F1-maximizing threshold: 0.6 (F1=0.8755)
+
+==============================================================================
+7. Regularization experiment: C=0.01 vs C=1.0
+==============================================================================
+             Model  Precision   Recall      AUC
+  C=1.0 (baseline)   0.735714 0.944954 0.968347
+C=0.01 (strong L2)   0.644578 0.981651 0.949462
+
+==============================================================================
+8. Bootstrap 95% CI for AUC difference (C=1.0 minus C=0.01)
+==============================================================================
+Valid bootstrap samples: 500 / 500
+Mean AUC difference (C=1.0 - C=0.01): 0.0187
+95% CI: [0.0107, 0.0276]
+CI excludes zero: True
+
+==============================================================================
+SUMMARY OF KEY NUMBERS
+==============================================================================
+Linear Regression:  MSE=888852.9784  R2=0.2570
+Ridge Regression:   MSE=888792.5457  R2=0.2571
+Top-3 |coef| features: ['unit_price', 'quantity', 'discount_pct']
+Logistic (C=1.0) AUC: 0.9683
+Logistic (C=0.01) AUC: 0.9495
+F1-maximizing threshold: 0.6
+Bootstrap mean AUC diff: 0.0187  95% CI: [0.0107, 0.0276]  excludes_zero=True
